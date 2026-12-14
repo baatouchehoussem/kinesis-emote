@@ -1,0 +1,83 @@
+name: "custom_robot"
+description: "Template for custom robot morphology - copy and modify"
+joint_map:
+  # Head (2 DOF minimum)
+  head_yaw: "joint_name_head_yaw"
+  head_pitch: "joint_name_head_pitch"
+  # Optional: head_roll, eye_yaw, eye_pitch, eyelid_upper, eyelid_lower, brow_inner, brow_outer, mouth_corner, jaw
+
+  # Left Arm (5-7 DOF typical)
+  l_shoulder_pitch: "joint_name_l_shoulder_pitch"
+  l_shoulder_roll: "joint_name_l_shoulder_roll"
+  l_shoulder_yaw: "joint_name_l_shoulder_yaw"  # optional
+  l_elbow_pitch: "joint_name_l_elbow_pitch"
+  l_elbow_yaw: "joint_name_l_elbow_yaw"  # optional
+  l_wrist_pitch: "joint_name_l_wrist_pitch"  # optional
+  l_wrist_yaw: "joint_name_l_wrist_yaw"
+  l_wrist_roll: "joint_name_l_wrist_roll"  # optional
+  # Optional fingers: l_thumb_*, l_index_*, l_middle_*, l_ring_*, l_pinky_*
+
+  # Right Arm (mirror of left)
+  r_shoulder_pitch: "joint_name_r_shoulder_pitch"
+  r_shoulder_roll: "joint_name_r_shoulder_roll"
+  r_shoulder_yaw: "joint_name_r_shoulder_yaw"
+  r_elbow_pitch: "joint_name_r_elbow_pitch"
+  r_elbow_yaw: "joint_name_r_elbow_yaw"
+  r_wrist_pitch: "joint_name_r_wrist_pitch"
+  r_wrist_yaw: "joint_name_r_wrist_yaw"
+  r_wrist_roll: "joint_name_r_wrist_roll"
+
+  # Torso (1-3 DOF)
+  torso_yaw: "joint_name_torso_yaw"
+  torso_pitch: "joint_name_torso_pitch"
+  torso_roll: "joint_name_torso_roll"
+
+  # Left Leg (6 DOF typical for biped)
+  l_hip_yaw: "joint_name_l_hip_yaw"
+  l_hip_roll: "joint_name_l_hip_roll"
+  l_hip_pitch: "joint_name_l_hip_pitch"
+  l_knee: "joint_name_l_knee"
+  l_ankle_pitch: "joint_name_l_ankle_pitch"
+  l_ankle_roll: "joint_name_l_ankle_roll"
+
+  # Right Leg (mirror of left)
+  r_hip_yaw: "joint_name_r_hip_yaw"
+  r_hip_roll: "joint_name_r_hip_roll"
+  r_hip_pitch: "joint_name_r_hip_pitch"
+  r_knee: "joint_name_r_knee"
+  r_ankle_pitch: "joint_name_r_ankle_pitch"
+  r_ankle_roll: "joint_name_r_ankle_roll"
+
+limits:
+  # Define min/max radians for each joint
+  # joint_name: [min_rad, max_rad]
+  # Example:
+  # head_yaw: [-2.0, 2.0]
+  # head_pitch: [-0.7, 0.5]
+
+idle_groups:
+  breathing: []  # List of joint names for respiratory motion
+  postural_sway: []  # List of joint names for balance sway
+  blink: []  # Face DOFs for blink (if available)
+  microsaccade: []  # Head/eye DOFs for microsaccades
+
+face_dofs: false  # Set true if robot has facial actuators
+has_legs: false  # Set true for biped/quadruped
+has_torso: false  # Set true if torso has actuated DOFs
+
+ik_solver: "trac_ik"  # Options: "trac_ik", "kdl", "pinocchio", "custom"
+collision_avoidance: false
+
+# Retargeting rules (how to map standard gestures to this morphology)
+retargeting:
+  # Map standard gesture joint groups to this robot's joints
+  beat_gesture:
+    primary: []  # e.g., ["l_shoulder_pitch", "l_elbow_pitch", "l_wrist_yaw"]
+    secondary: []  # mirrored to right arm if empty
+  deictic_point:
+    primary: []  # e.g., ["r_shoulder_pitch", "r_shoulder_roll", "r_elbow_pitch", "r_wrist_yaw", "r_index_finger"]
+  iconic_shape:
+    primary: []  # both arms
+  affect_display:
+    face: []  # face DOFs
+    upper_body: []  # torso, shoulders

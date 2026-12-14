@@ -1,0 +1,12 @@
+# Request
+string emotional_state  # joy, curiosity, emphasis, calm, thinking, alert, neutral
+float32 valence  # -1.0 to 1.0
+float32 arousal  # 0.0 to 1.0
+float32 dominance  # 0.0 to 1.0
+float32 transition_duration  # seconds
+---
+# Response
+bool success
+string current_state
+float32 current_valence
+float32 current_arousal

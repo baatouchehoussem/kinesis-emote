@@ -1,0 +1,15 @@
+# Request
+string utterance
+string ssml
+float32 target_valence
+float32 target_arousal
+string robot_morphology  # e.g., "pepper", "nao", "unitree_h1", "custom"
+string[] joint_names  # optional: override joint mapping
+---
+# Response
+trajectory_msgs/JointTrajectory trajectory
+float32 duration
+string emotional_state
+kinesis_emote_msgs/EmoteState state
+bool success
+string error_message

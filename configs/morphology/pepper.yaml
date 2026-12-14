@@ -1,0 +1,45 @@
+name: "pepper"
+description: "SoftBank Robotics Pepper / NAO upper body (25 DOF)"
+joint_map:
+  head_yaw: "HeadYaw"
+  head_pitch: "HeadPitch"
+  l_shoulder_pitch: "LShoulderPitch"
+  l_shoulder_roll: "LShoulderRoll"
+  l_elbow_yaw: "LElbowYaw"
+  l_elbow_roll: "LElbowRoll"
+  l_wrist_yaw: "LWristYaw"
+  r_shoulder_pitch: "RShoulderPitch"
+  r_shoulder_roll: "RShoulderRoll"
+  r_elbow_yaw: "RElbowYaw"
+  r_elbow_roll: "RElbowRoll"
+  r_wrist_yaw: "RWristYaw"
+  hip_roll: "HipRoll"
+  hip_pitch: "HipPitch"
+  knee_pitch: "KneePitch"
+
+limits:
+  HeadYaw: [-2.085, 2.085]
+  HeadPitch: [-0.672, 0.514]
+  LShoulderPitch: [-2.085, 2.085]
+  LShoulderRoll: [-0.314, 1.326]
+  LElbowYaw: [-2.085, 2.085]
+  LElbowRoll: [-1.544, -0.034]
+  LWristYaw: [-1.823, 1.823]
+  RShoulderPitch: [-2.085, 2.085]
+  RShoulderRoll: [-1.326, 0.314]
+  RElbowYaw: [-2.085, 2.085]
+  RElbowRoll: [0.034, 1.544]
+  RWristYaw: [-1.823, 1.823]
+  HipRoll: [-0.349, 0.349]
+  HipPitch: [-1.047, 0.523]
+  KneePitch: [-0.087, 2.181]
+
+idle_groups:
+  breathing: ["HeadPitch", "LShoulderPitch", "RShoulderPitch"]
+  postural_sway: ["HipRoll", "HipPitch"]
+  blink: []  # LED matrix only
+  microsaccade: ["HeadYaw", "HeadPitch"]
+
+face_dofs: false  # Uses LED matrix animation instead
+has_legs: false
+has_torso: false  # Fixed base

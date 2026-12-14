@@ -1,0 +1,102 @@
+parser:
+  sentiment_model: "distilbert-base-uncased-finetuned-sst-2-english"
+  intent_model: "joeddav/xlm-roberta-large-xnli"
+  prosody_backend: "librosa"
+  language: "en"
+  confidence_threshold: 0.6
+
+synthesizer:
+  micro_idle_enabled: true
+  gesture_blending: "additive"
+  gaze_model: "mutual_gaze_hri"
+  priority_blending: true
+  crossfade_duration_ms: 150
+
+  # Micro-idle base parameters (modulated by emotional state)
+  micro_idle:
+    breathing_freq_hz: 0.20
+    breathing_amplitude_rad: 0.08
+    sway_freq_hz: 0.06
+    sway_amplitude_rad: 0.03
+    blink_interval_s: 4.0
+    blink_duration_ms: 180
+    microsaccade_rate_hz: 2.0
+    microsaccade_amplitude_deg: 1.0
+
+  # Gesture lexicon parameters
+  gesture:
+    beat_attack_ms: 80
+    beat_hold_ms: 50
+    beat_decay_ms: 200
+    deictic_extension_ms: 250
+    deictic_hold_ms: 500
+    iconic_speed_scale: 1.0
+
+  # Gaze coordination
+  gaze:
+    mutual_gaze_ratio: 0.50
+    saccade_velocity_deg_s: 400
+    fixation_duration_ms: 1000
+    smooth_pursuit_gain: 0.85
+
+output:
+  ros2_domain_id: 0
+  ros2_qos: "reliable_transient_local"
+  websocket_port: 8080
+  frame_rate: 60
+  trajectory_rate: 100
+  micro_idle_rate: 100
+
+  # ROS 2 topic names
+  topics:
+    joint_trajectory: "/kinesis_emote/joint_trajectory"
+    emote_state: "/kinesis_emote/emote_state"
+    prosody_features: "/kinesis_emote/prosody_features"
+    text_input: "/kinesis_emote/text_input"
+    prosody_input: "/kinesis_emote/prosody_input"
+
+  # Service names
+  services:
+    synthesize_motion: "/kinesis_emote/synthesize_motion"
+    set_emotional_state: "/kinesis_emote/set_emotional_state"
+
+simulator:
+  renderer: "threejs"
+  canvas_width: 1280
+  canvas_height: 720
+  show_debug_overlay: true
+  show_joint_axes: false
+  show_gaze_vector: true
+  show_emote_state: true
+  auto_connect_websocket: true
+  websocket_url: "ws://localhost:8080"
+
+  # Robot model (GLTF/GLB)
+  robot_model:
+    pepper: "models/pepper.glb"
+    unitree_h1: "models/unitree_h1.glb"
+    custom: "models/custom.glb"
+
+  # Camera
+  camera:
+    position: [0, 1.5, 3]
+    target: [0, 1.0, 0]
+    fov: 45
+    near: 0.1
+    far: 100
+
+  # Lighting
+  lighting:
+    ambient: 0x404040
+    directional: 0xffffff
+    directional_intensity: 1.0
+    hemisphere: 0xffffff
+    ground_color: 0x444444
+
+  # TTS synchronization
+  tts:
+    enabled: true
+    voice: "default"
+    rate: 1.0
+    pitch: 1.0
+    volume: 1.0

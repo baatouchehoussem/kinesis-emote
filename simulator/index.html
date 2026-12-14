@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kinesis-Emote Digital Twin</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0a0f; color: #e8e8e8; overflow: hidden; }
+    #app { width: 100vw; height: 100vh; display: flex; flex-direction: column; }
+    #canvas-container { flex: 1; position: relative; }
+    #canvas-container canvas { display: block; width: 100%; height: 100%; }
+    .overlay { position: absolute; pointer-events: none; }
+    .overlay > * { pointer-events: auto; }
+    #top-bar { top: 16px; left: 16px; right: 16px; display: flex; gap: 12px; justify-content: space-between; z-index: 10; }
+    #bottom-bar { bottom: 16px; left: 16px; right: 16px; display: flex; gap: 12px; justify-content: space-between; align-items: flex-end; z-index: 10; }
+    .panel { background: rgba(15, 15, 25, 0.92); border: 1px solid rgba(100, 100, 140, 0.3); border-radius: 10px; padding: 16px; backdrop-filter: blur(8px); min-width: 220px; }
+    .panel h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: #889; margin-bottom: 12px; font-weight: 600; }
+    .status-row { display: flex; justify-content: space-between; gap: 16px; margin: 8px 0; font-size: 13px; }
+    .status-label { color: #889; }
+    .status-value { color: #e8e8e8; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .status-value.positive { color: #4f8; }
+    .status-value.negative { color: #f64; }
+    .status-value.warning { color: #fa4; }
+    .btn { background: linear-gradient(135deg, #2a2a3a 0%, #1a1a2a 100%); border: 1px solid #3a3a5a; color: #e8e8e8; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 8px; }
+    .btn:hover { border-color: #5a5a8a; background: linear-gradient(135deg, #3a3a4a 0%, #2a2a3a 100%); }
+    .btn:active { transform: scale(0.98); }
+    .btn.primary { background: linear-gradient(135deg, #3a5a3a 0%, #2a4a2a 100%); border-color: #4a7a4a; }
+    .btn.primary:hover { border-color: #5a9a5a; background: linear-gradient(135deg, #4a6a4a 0%, #3a5a3a 100%); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .input-group { display: flex; gap: 8px; margin-top: 12px; }
+    .input-group input { flex: 1; background: #101020; border: 1px solid #3a3a5a; color: #e8e8e8; padding: 10px 14px; border-radius: 8px; font-size: 13px; outline: none; }
+    .input-group input:focus { border-color: #5a5a8a; }
+    .state-badge { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .state-joy { background: #2a4a2a; color: #6fc66f; border: 1px solid #3a6a3a; }
+    .state-curiosity { background: #2a3a4a; color: #6fa8d6; border: 1px solid #3a5a7a; }
+    .state-emphasis { background: #4a3a2a; color: #d6a86f; border: 1px solid #6a5a3a; }
+    .state-calm { background: #2a4a3a; color: #6fd6a8; border: 1px solid #3a6a5a; }
+    .state-thinking { background: #3a3a4a; color: #a8a8d6; border: 1px solid #5a5a7a; }
+    .state-alert { background: #4a2a2a; color: #d66f6f; border: 1px solid #6a3a3a; }
+    .state-neutral { background: #3a3a3a; color: #aaa; border: 1px solid #5a5a5a; }
+    .meter { height: 6px; background: #1a1a2a; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+    .meter-fill { height: 100%; border-radius: 3px; transition: width 0.3s ease; }
+    .meter-valence .meter-fill { background: linear-gradient(90deg, #f64 0%, #fa4 50%, #4f8 100%); }
+    .meter-arousal .meter-fill { background: linear-gradient(90deg, #2a2a4a 0%, #6f8fd6 100%); }
+    .joint-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+    .joint-item { background: #101020; border-radius: 6px; padding: 8px 10px; font-size: 11px; }
+    .joint-name { color: #889; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .joint-value { color: #e8e8e8; font-family: 'JetBrains Mono', monospace; }
+    .connection-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+    .connection-dot { width: 8px; height: 8px; border-radius: 50%; background: #f64; }
+    .connection-dot.connected { background: #4f8; box-shadow: 0 0 8px #4f8; }
+    .log-entry { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #889; margin: 2px 0; }
+    .log-entry.info { color: #6fa8d6; }
+    .log-entry.warn { color: #d6a86f; }
+    .log-entry.error { color: #d66f6f; }
+    .log-entry.success { color: #6fc66f; }
+    #log-panel { max-height: 200px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="canvas-container">
+      <div class="overlay" id="top-bar">
+        <div class="panel" style="flex: 1; max-width: 360px;">
+          <h3>Connection</h3>
+          <div class="status-row">
+            <span class="status-label">WebSocket</span>
+            <span class="connection-status">
+              <span class="connection-dot" id="ws-dot"></span>
+              <span id="ws-status">Disconnected</span>
+            </span>
+          </div>
+          <div class="status-row">
+            <span class="status-label">Frames Received</span>
+            <span class="status-value" id="frame-count">0</span>
+          </div>
+          <div class="status-row">
+            <span class="status-label">Latency</span>
+            <span class="status-value" id="latency">-- ms</span>
+          </div>
+        </div>
+        <div class="panel" style="flex: 1; max-width: 300px;">
+          <h3>Emotional State</h3>
+          <div class="status-row">
+            <span class="status-label">State</span>
+            <span class="state-badge state-neutral" id="emo-state">Neutral</span>
+          </div>
+          <div class="status-row">
+            <span class="status-label">Valence</span>
+            <span class="status-value" id="valence-val">0.00</span>
+          </div>
+          <div class="meter meter-valence"><div class="meter-fill" id="valence-meter" style="width: 50%"></div></div>
+          <div class="status-row">
+            <span class="status-label">Arousal</span>
+            <span class="status-value" id="arousal-val">0.00</span>
+          </div>
+          <div class="meter meter-arousal"><div class="meter-fill" id="arousal-meter" style="width: 0%"></div></div>
+        </div>
+      </div>
+      <div class="overlay" id="bottom-bar">
+        <div class="panel" style="flex: 1; max-width: 480px;">
+          <h3>Speech Input</h3>
+          <div class="input-group">
+            <input type="text" id="utterance-input" placeholder="Type utterance and press Enter..." value="Hello! I'm so happy to see you today.">
+            <button class="btn primary" id="speak-btn">Speak</button>
+            <button class="btn" id="connect-btn">Connect</button>
+          </div>
+          <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
+            <button class="btn" data-state="joy">Joy</button>
+            <button class="btn" data-state="curiosity">Curiosity</button>
+            <button class="btn" data-state="emphasis">Emphasis</button>
+            <button class="btn" data-state="calm">Calm</button>
+            <button class="btn" data-state="thinking">Thinking</button>
+            <button class="btn" data-state="alert">Alert</button>
+            <button class="btn" data-state="neutral">Neutral</button>
+          </div>
+        </div>
+        <div class="panel" style="flex: 1; max-width: 400px;">
+          <h3>Gaze & Micro-Idle</h3>
+          <div class="status-row">
+            <span class="status-label">Gaze Target</span>
+            <span class="status-value" id="gaze-target">(0.0, 0.0, 0.0)</span>
+          </div>
+          <div class="status-row">
+            <span class="status-label">Breathing</span>
+            <span class="status-value" id="micro-breathing">0.00</span>
+          </div>
+          <div class="status-row">
+            <span class="status-label">Sway</span>
+            <span class="status-value" id="micro-sway">0.00</span>
+          </div>
+          <div class="status-row">
+            <span class="status-label">Blink Phase</span>
+            <span class="status-value" id="micro-blink">0.00</span>
+          </div>
+        </div>
+        <div class="panel" style="flex: 1; max-width: 360px;">
+          <h3>Joint Positions (Live)</h3>
+          <div class="joint-grid" id="joint-grid"></div>
+        </div>
+      </div>
+      <div class="overlay" style="bottom: 16px; right: 16px; left: 16px; max-height: 180px;" id="log-panel">
+        <div class="panel" style="max-height: 180px; overflow-y: auto;">
+          <h3>Event Log</h3>
+          <div id="log-content"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
