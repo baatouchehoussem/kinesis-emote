@@ -403,32 +403,118 @@ uint32 gesture_active_flags
 
 ## Roadmap
 
-### Phase 1 ✅ (Current)
+### Phase 1 ✅ (Completed)
 - [x] Repository scaffolding & architecture docs
 - [x] ROS 2 message/service definitions
 - [x] Reference bridge node (Python)
 - [x] Morphology configs (Pepper, Unitree H1)
 - [x] Emotional-kinematics mapping tables
 
-### Phase 2 (Next)
-- [ ] Core engine implementation (Rust + Python bindings)
-- [ ] Sentiment/intent/prosody parser integration
-- [ ] Procedural micro-idle synthesizer
-- [ ] Gesture lexicon with blending
-- [ ] Gaze coordination module
+### Phase 2 ✅ (Completed)
+- [x] Browser-native affective & prosody engine (EN/FR/AR)
+- [x] Sentiment, intent, and prosody analysis
+- [x] Procedural micro-idle synthesizer (breathing, sway, blink, microsaccades)
+- [x] Gesture lexicon with priority-based blending (beat, deictic, iconic)
+- [x] Gaze coordination with smooth pursuit and saccades
+- [x] Procedural 3D articulated robot rig (Pepper 25-DOF, Unitree H1 27-DOF)
+- [x] Web Speech API TTS with word-boundary synchronization
+- [x] Telemetry & ROS 2 Inspector Drawer with live JSON stream
+- [x] Static web app build (Vite) - Vercel/Cloudflare Pages ready
 
-### Phase 3
-- [ ] Digital Twin simulator (Three.js + WebSocket)
-- [ ] Web Speech API TTS synchronization
-- [ ] Debug overlay & telemetry dashboard
-- [ ] GLTF model pipeline for Pepper/H1/custom
+### Phase 3 (Next)
+- [ ] Rust core engine with Python bindings (PyO3)
+- [ ] Transformer-based sentiment/intent models (DistilBERT, XLM-RoBERTa)
+- [ ] Audio prosody extraction (librosa/Praat integration)
+- [ ] ROS 2 Control hardware interface
+- [ ] Behavior tree integration (BT.CPP / py_trees)
 
 ### Phase 4
 - [ ] Real robot deployment (Pepper, Unitree H1, custom)
-- [ ] ROS 2 Control integration (hardware interface)
-- [ ] Behavior tree integration (BT.CPP / py_trees)
 - [ ] Multimodal fusion (vision + audio + text)
 - [ ] Learning from demonstration (gesture style transfer)
+- [ ] Cross-robot motion retargeting (URDF-driven IK)
+
+---
+
+## Web Simulator Deployment
+
+The Digital Twin simulator builds as a static web application deployable to any static hosting:
+
+### Local Development
+```bash
+cd simulator
+npm install
+npm run dev      # Starts dev server at http://localhost:5173
+```
+
+### Production Build
+```bash
+cd simulator
+npm run build    # Outputs to simulator/dist/
+```
+
+### Deploy to Vercel
+```bash
+cd simulator
+npx vercel --prod
+# Or connect GitHub repo to Vercel for automatic deployments
+```
+
+### Deploy to Cloudflare Pages
+```bash
+# Build output directory: simulator/dist
+# Build command: npm run build
+# Connect repository to Cloudflare Pages
+```
+
+### Deploy to Netlify
+```bash
+# Build command: cd simulator && npm run build
+# Publish directory: simulator/dist
+```
+
+### Docker Deployment
+```dockerfile
+FROM node:20-alpine AS builder
+WORKDIR /app/simulator
+COPY simulator/package*.json ./
+RUN npm ci
+COPY simulator/ ./
+RUN npm run build
+
+FROM nginx:alpine
+COPY --from=builder /app/simulator/dist /usr/share/nginx/html
+COPY simulator/nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
+```
+
+---
+
+## Quickstart: Interactive Web Simulator
+
+### 1. Launch the Simulator
+```bash
+cd kinesis-emote/simulator
+npm install
+npm run dev
+# Opens http://localhost:5173
+```
+
+### 2. Test Multilingual Phrases
+- Select language: **English**, **Français**, or **العربية**
+- Click preset phrase buttons or type custom text
+- Press **Speak** or hit **Enter**
+- Watch the robot express emotions through gesture, gaze, and micro-idle motion
+
+### 3. Override Emotional State
+Click emotion buttons (Joy, Curiosity, Emphasis, Calm, Thinking, Alert, Neutral) to force a specific affective state.
+
+### 4. Switch Robot Morphology
+Open the **Telemetry Drawer** (top-right panel button) → Select **Pepper (25-DOF)** or **Unitree H1 (27-DOF)**
+
+### 5. Inspect ROS 2 Messages
+Open the Telemetry Drawer → View live `JointTrajectory` JSON output compatible with ROS 2 `trajectory_msgs/JointTrajectory`
 
 ---
 

@@ -4,84 +4,259 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kinesis-Emote Digital Twin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0a0f; color: #e8e8e8; overflow: hidden; }
+    :root {
+      --bg-deep: #060B19;
+      --bg-panel: #0B132B;
+      --bg-elevated: #1C2541;
+      --border: #1A2A4A;
+      --border-bright: #00D4FF;
+      --text-primary: #E8E8F0;
+      --text-secondary: #6A7AA0;
+      --accent-cyan: #00D4FF;
+      --accent-warm: #FFB800;
+      --accent-green: #00FF88;
+      --accent-red: #FF4444;
+      --accent-purple: #AA88FF;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { color-scheme: dark; }
+    }
+    html, body { 
+      width: 100%; 
+      height: 100%; 
+      overflow: hidden; 
+      background: var(--bg-deep); 
+      color: var(--text-primary); 
+      font-family: 'Space Grotesk', system-ui, sans-serif; 
+    }
     #app { width: 100vw; height: 100vh; display: flex; flex-direction: column; }
     #canvas-container { flex: 1; position: relative; }
     #canvas-container canvas { display: block; width: 100%; height: 100%; }
-    .overlay { position: absolute; pointer-events: none; }
+    
+    .overlay { position: absolute; pointer-events: none; z-index: 10; }
     .overlay > * { pointer-events: auto; }
-    #top-bar { top: 16px; left: 16px; right: 16px; display: flex; gap: 12px; justify-content: space-between; z-index: 10; }
-    #bottom-bar { bottom: 16px; left: 16px; right: 16px; display: flex; gap: 12px; justify-content: space-between; align-items: flex-end; z-index: 10; }
-    .panel { background: rgba(15, 15, 25, 0.92); border: 1px solid rgba(100, 100, 140, 0.3); border-radius: 10px; padding: 16px; backdrop-filter: blur(8px); min-width: 220px; }
-    .panel h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: #889; margin-bottom: 12px; font-weight: 600; }
-    .status-row { display: flex; justify-content: space-between; gap: 16px; margin: 8px 0; font-size: 13px; }
-    .status-label { color: #889; }
-    .status-value { color: #e8e8e8; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
-    .status-value.positive { color: #4f8; }
-    .status-value.negative { color: #f64; }
-    .status-value.warning { color: #fa4; }
-    .btn { background: linear-gradient(135deg, #2a2a3a 0%, #1a1a2a 100%); border: 1px solid #3a3a5a; color: #e8e8e8; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 8px; }
-    .btn:hover { border-color: #5a5a8a; background: linear-gradient(135deg, #3a3a4a 0%, #2a2a3a 100%); }
-    .btn:active { transform: scale(0.98); }
-    .btn.primary { background: linear-gradient(135deg, #3a5a3a 0%, #2a4a2a 100%); border-color: #4a7a4a; }
-    .btn.primary:hover { border-color: #5a9a5a; background: linear-gradient(135deg, #4a6a4a 0%, #3a5a3a 100%); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .input-group { display: flex; gap: 8px; margin-top: 12px; }
-    .input-group input { flex: 1; background: #101020; border: 1px solid #3a3a5a; color: #e8e8e8; padding: 10px 14px; border-radius: 8px; font-size: 13px; outline: none; }
-    .input-group input:focus { border-color: #5a5a8a; }
-    .state-badge { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
-    .state-joy { background: #2a4a2a; color: #6fc66f; border: 1px solid #3a6a3a; }
-    .state-curiosity { background: #2a3a4a; color: #6fa8d6; border: 1px solid #3a5a7a; }
-    .state-emphasis { background: #4a3a2a; color: #d6a86f; border: 1px solid #6a5a3a; }
-    .state-calm { background: #2a4a3a; color: #6fd6a8; border: 1px solid #3a6a5a; }
-    .state-thinking { background: #3a3a4a; color: #a8a8d6; border: 1px solid #5a5a7a; }
-    .state-alert { background: #4a2a2a; color: #d66f6f; border: 1px solid #6a3a3a; }
-    .state-neutral { background: #3a3a3a; color: #aaa; border: 1px solid #5a5a5a; }
-    .meter { height: 6px; background: #1a1a2a; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+    
+    #top-bar { 
+      top: 16px; 
+      left: 16px; 
+      right: 16px; 
+      display: flex; 
+      gap: 12px; 
+      justify-content: space-between; 
+      flex-wrap: wrap;
+    }
+    
+    #bottom-bar { 
+      bottom: 16px; 
+      left: 16px; 
+      right: 16px; 
+      display: flex; 
+      gap: 12px; 
+      justify-content: space-between; 
+      align-items: flex-start; 
+      flex-wrap: wrap;
+    }
+
+    .panel { 
+      background: linear-gradient(135deg, rgba(11, 19, 43, 0.95), rgba(6, 11, 25, 0.95)); 
+      border: 1px solid var(--border); 
+      border-radius: 12px; 
+      padding: 16px; 
+      backdrop-filter: blur(20px); 
+      min-width: 240px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .panel:hover { border-color: var(--border-bright); box-shadow: 0 12px 40px rgba(0, 212, 255, 0.1); }
+    
+    .panel-title { 
+      font-size: 11px; 
+      font-weight: 600; 
+      text-transform: uppercase; 
+      letter-spacing: 0.1em; 
+      color: var(--accent-cyan); 
+      margin-bottom: 14px; 
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .status-row { display: flex; justify-content: space-between; gap: 16px; margin: 10px 0; font-size: 13px; font-family: 'JetBrains Mono', monospace; }
+    .status-label { color: var(--text-secondary); }
+    .status-value { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+    
+    .btn { 
+      background: linear-gradient(135deg, rgba(28, 37, 65, 0.9), rgba(11, 19, 43, 0.9)); 
+      border: 1px solid var(--border); 
+      color: var(--text-primary); 
+      padding: 10px 18px; 
+      border-radius: 8px; 
+      cursor: pointer; 
+      font-size: 12px; 
+      font-weight: 500; 
+      font-family: 'Space Grotesk', sans-serif;
+      transition: all 0.15s ease; 
+      display: inline-flex; 
+      align-items: center; 
+      gap: 8px; 
+    }
+    .btn:hover { border-color: var(--accent-cyan); background: linear-gradient(135deg, rgba(0, 212, 255, 0.15), rgba(0, 212, 255, 0.05)); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn.primary { background: linear-gradient(135deg, rgba(0, 212, 255, 0.2), rgba(0, 212, 255, 0.1)); border-color: var(--accent-cyan); }
+    .btn.primary:hover { box-shadow: 0 0 20px rgba(0, 212, 255, 0.3); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn.preset-btn { 
+      padding: 8px 14px; 
+      font-size: 11px; 
+      white-space: nowrap; 
+      overflow: hidden; 
+      text-overflow: ellipsis; 
+      max-width: 200px;
+    }
+    .btn.preset-btn:hover { max-width: none; z-index: 1; }
+
+    .input-group { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .input-group select { 
+      background: rgba(6, 11, 25, 0.9); 
+      border: 1px solid var(--border); 
+      color: var(--text-primary); 
+      padding: 10px 14px; 
+      border-radius: 8px; 
+      font-size: 13px; 
+      font-family: 'Space Grotesk', sans-serif;
+      outline: none; 
+      min-width: 140px;
+    }
+    .input-group select:focus { border-color: var(--accent-cyan); }
+    .input-group input { 
+      flex: 1; 
+      min-width: 200px; 
+      background: rgba(6, 11, 25, 0.9); 
+      border: 1px solid var(--border); 
+      color: var(--text-primary); 
+      padding: 10px 14px; 
+      border-radius: 8px; 
+      font-size: 13px; 
+      font-family: 'JetBrains Mono', monospace;
+      outline: none; 
+    }
+    .input-group input:focus { border-color: var(--accent-cyan); }
+    .input-group input::placeholder { color: var(--text-secondary); }
+
+    .state-badge { 
+      display: inline-block; 
+      padding: 6px 14px; 
+      border-radius: 20px; 
+      font-size: 10px; 
+      font-weight: 600; 
+      text-transform: uppercase; 
+      letter-spacing: 0.05em; 
+      font-family: 'Space Grotesk', sans-serif;
+    }
+    .state-joy { background: rgba(0, 255, 136, 0.15); color: var(--accent-green); border: 1px solid rgba(0, 255, 136, 0.3); }
+    .state-curiosity { background: rgba(255, 184, 0, 0.15); color: var(--accent-warm); border: 1px solid rgba(255, 184, 0, 0.3); }
+    .state-emphasis { background: rgba(255, 100, 100, 0.15); color: var(--accent-red); border: 1px solid rgba(255, 100, 100, 0.3); }
+    .state-calm { background: rgba(0, 200, 255, 0.15); color: var(--accent-cyan); border: 1px solid rgba(0, 200, 255, 0.3); }
+    .state-thinking { background: rgba(170, 136, 255, 0.15); color: var(--accent-purple); border: 1px solid rgba(170, 136, 255, 0.3); }
+    .state-alert { background: rgba(255, 68, 68, 0.15); color: var(--accent-red); border: 1px solid rgba(255, 68, 68, 0.3); }
+    .state-neutral { background: rgba(106, 122, 160, 0.15); color: var(--text-secondary); border: 1px solid rgba(106, 122, 160, 0.3); }
+
+    .meter { height: 6px; background: rgba(6, 11, 25, 0.8); border-radius: 3px; overflow: hidden; margin-top: 4px; border: 1px solid var(--border); }
     .meter-fill { height: 100%; border-radius: 3px; transition: width 0.3s ease; }
-    .meter-valence .meter-fill { background: linear-gradient(90deg, #f64 0%, #fa4 50%, #4f8 100%); }
-    .meter-arousal .meter-fill { background: linear-gradient(90deg, #2a2a4a 0%, #6f8fd6 100%); }
-    .joint-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-    .joint-item { background: #101020; border-radius: 6px; padding: 8px 10px; font-size: 11px; }
-    .joint-name { color: #889; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .joint-value { color: #e8e8e8; font-family: 'JetBrains Mono', monospace; }
-    .connection-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
-    .connection-dot { width: 8px; height: 8px; border-radius: 50%; background: #f64; }
-    .connection-dot.connected { background: #4f8; box-shadow: 0 0 8px #4f8; }
-    .log-entry { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #889; margin: 2px 0; }
-    .log-entry.info { color: #6fa8d6; }
-    .log-entry.warn { color: #d6a86f; }
-    .log-entry.error { color: #d66f6f; }
-    .log-entry.success { color: #6fc66f; }
-    #log-panel { max-height: 200px; overflow-y: auto; }
+    .meter-valence .meter-fill { background: linear-gradient(90deg, var(--accent-red) 0%, var(--accent-warm) 50%, var(--accent-green) 100%); }
+    .meter-arousal .meter-fill { background: linear-gradient(90deg, var(--bg-deep) 0%, var(--accent-cyan) 100%); }
+
+    .emotion-buttons { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+    .emotion-buttons .btn { padding: 8px 14px; font-size: 11px; }
+
+    .preset-row { margin-top: 12px; }
+    .preset-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .preset-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .joint-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+    .joint-item { 
+      background: rgba(6, 11, 25, 0.7); 
+      border: 1px solid var(--border); 
+      border-radius: 8px; 
+      padding: 10px 12px; 
+      font-size: 11px; 
+      transition: all 0.15s;
+    }
+    .joint-item.active { border-color: var(--accent-cyan); background: rgba(0, 212, 255, 0.08); }
+    .joint-name { color: var(--text-secondary); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; letter-spacing: 0.03em; font-size: 9px; }
+    .joint-value-row { display: flex; justify-content: space-between; align-items: center; }
+    .joint-value { color: var(--text-primary); font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .joint-mini-bar { width: 70px; height: 4px; background: rgba(6, 11, 25, 0.8); border-radius: 2px; overflow: hidden; }
+    .joint-mini-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent-cyan), var(--accent-green)); border-radius: 2px; transition: width 0.1s ease; }
+
+    .connection-status { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; }
+    .connection-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-red); transition: all 0.2s; }
+    .connection-dot.connected { background: var(--accent-green); box-shadow: 0 0 12px var(--accent-green); }
+
+    #log-panel { 
+      position: absolute; 
+      bottom: 16px; 
+      left: 16px; 
+      right: 16px; 
+      max-height: 180px; 
+      pointer-events: none; 
+    }
+    #log-panel .panel { pointer-events: auto; max-height: 180px; overflow-y: auto; }
+    .log-entry { 
+      font-family: 'JetBrains Mono', monospace; 
+      font-size: 10px; 
+      color: var(--text-secondary); 
+      margin: 2px 0; 
+      padding: 2px 8px; 
+      border-radius: 4px; 
+      transition: background 0.2s;
+    }
+    .log-entry:hover { background: rgba(255,255,255,0.03); }
+    .log-entry.info { color: var(--accent-cyan); }
+    .log-entry.warn { color: var(--accent-warm); }
+    .log-entry.error { color: var(--accent-red); }
+    .log-entry.success { color: var(--accent-green); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-deep); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent-cyan); }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body>
   <div id="app">
     <div id="canvas-container">
+      <!-- Top Bar -->
       <div class="overlay" id="top-bar">
-        <div class="panel" style="flex: 1; max-width: 360px;">
-          <h3>Connection</h3>
+        <div class="panel" style="flex: 1; min-width: 280px; max-width: 400px;">
+          <div class="panel-title">Connection</div>
           <div class="status-row">
-            <span class="status-label">WebSocket</span>
+            <span class="status-label">Status</span>
             <span class="connection-status">
               <span class="connection-dot" id="ws-dot"></span>
-              <span id="ws-status">Disconnected</span>
+              <span id="ws-status">Local Engine</span>
             </span>
           </div>
           <div class="status-row">
-            <span class="status-label">Frames Received</span>
+            <span class="status-label">Frames</span>
             <span class="status-value" id="frame-count">0</span>
           </div>
           <div class="status-row">
-            <span class="status-label">Latency</span>
+            <span class="status-label">Frame Time</span>
             <span class="status-value" id="latency">-- ms</span>
           </div>
         </div>
-        <div class="panel" style="flex: 1; max-width: 300px;">
-          <h3>Emotional State</h3>
+        <div class="panel" style="flex: 1; min-width: 260px; max-width: 340px;">
+          <div class="panel-title">Emotional State</div>
           <div class="status-row">
             <span class="status-label">State</span>
             <span class="state-badge state-neutral" id="emo-state">Neutral</span>
@@ -93,20 +268,45 @@
           <div class="meter meter-valence"><div class="meter-fill" id="valence-meter" style="width: 50%"></div></div>
           <div class="status-row">
             <span class="status-label">Arousal</span>
-            <span class="status-value" id="arousal-val">0.00</span>
+            <span class="status-value" id="arousal-val">0.20</span>
           </div>
-          <div class="meter meter-arousal"><div class="meter-fill" id="arousal-meter" style="width: 0%"></div></div>
+          <div class="meter meter-arousal"><div class="meter-fill" id="arousal-meter" style="width: 20%"></div></div>
+        </div>
+        <div class="panel" style="flex: 1; min-width: 200px; max-width: 280px;">
+          <div class="panel-title">Gaze & Micro-Idle</div>
+          <div class="status-row">
+            <span class="status-label">Gaze</span>
+            <span class="status-value" id="gaze-target">(0.50, 1.20, 2.00)</span>
+          </div>
+          <div class="status-row">
+            <span class="status-label">Breathing</span>
+            <span class="status-value" id="micro-breathing">0.000</span>
+          </div>
+          <div class="status-row">
+            <span class="status-label">Sway</span>
+            <span class="status-value" id="micro-sway">0.000</span>
+          </div>
+          <div class="status-row">
+            <span class="status-label">Blink</span>
+            <span class="status-value" id="micro-blink">0.00</span>
+          </div>
         </div>
       </div>
+
+      <!-- Bottom Bar -->
       <div class="overlay" id="bottom-bar">
-        <div class="panel" style="flex: 1; max-width: 480px;">
-          <h3>Speech Input</h3>
+        <div class="panel" style="flex: 1; min-width: 320px; max-width: 560px;">
+          <div class="panel-title">Speech Input</div>
           <div class="input-group">
+            <select id="language-select">
+              <option value="en">English</option>
+              <option value="fr">Français</option>
+              <option value="ar">العربية</option>
+            </select>
             <input type="text" id="utterance-input" placeholder="Type utterance and press Enter..." value="Hello! I'm so happy to see you today.">
             <button class="btn primary" id="speak-btn">Speak</button>
-            <button class="btn" id="connect-btn">Connect</button>
           </div>
-          <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
+          <div class="emotion-buttons">
             <button class="btn" data-state="joy">Joy</button>
             <button class="btn" data-state="curiosity">Curiosity</button>
             <button class="btn" data-state="emphasis">Emphasis</button>
@@ -115,35 +315,18 @@
             <button class="btn" data-state="alert">Alert</button>
             <button class="btn" data-state="neutral">Neutral</button>
           </div>
-        </div>
-        <div class="panel" style="flex: 1; max-width: 400px;">
-          <h3>Gaze & Micro-Idle</h3>
-          <div class="status-row">
-            <span class="status-label">Gaze Target</span>
-            <span class="status-value" id="gaze-target">(0.0, 0.0, 0.0)</span>
-          </div>
-          <div class="status-row">
-            <span class="status-label">Breathing</span>
-            <span class="status-value" id="micro-breathing">0.00</span>
-          </div>
-          <div class="status-row">
-            <span class="status-label">Sway</span>
-            <span class="status-value" id="micro-sway">0.00</span>
-          </div>
-          <div class="status-row">
-            <span class="status-label">Blink Phase</span>
-            <span class="status-value" id="micro-blink">0.00</span>
+          <div class="preset-row">
+            <div class="preset-label">Preset Phrases</div>
+            <div class="preset-buttons" id="preset-buttons"></div>
           </div>
         </div>
-        <div class="panel" style="flex: 1; max-width: 360px;">
-          <h3>Joint Positions (Live)</h3>
+        <div class="panel" style="flex: 1; min-width: 280px; max-width: 420px;">
+          <div class="panel-title">Joint Positions (Live)</div>
           <div class="joint-grid" id="joint-grid"></div>
         </div>
-      </div>
-      <div class="overlay" style="bottom: 16px; right: 16px; left: 16px; max-height: 180px;" id="log-panel">
-        <div class="panel" style="max-height: 180px; overflow-y: auto;">
-          <h3>Event Log</h3>
-          <div id="log-content"></div>
+        <div class="panel" style="width: 100%; min-width: 300px;">
+          <div class="panel-title">Event Log</div>
+          <div id="log-content" style="max-height: 160px; overflow-y: auto;"></div>
         </div>
       </div>
     </div>

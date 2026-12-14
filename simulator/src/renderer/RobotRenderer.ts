@@ -10,7 +10,6 @@ export interface JointConfig {
 
 export class RobotRenderer {
   private scene: THREE.Scene
-  private currentMorphology: string
   private robotGroup: THREE.Group | null = null
   private joints: Map<string, JointConfig> = new Map()
   private mixer: THREE.AnimationMixer | null = null
@@ -19,7 +18,6 @@ export class RobotRenderer {
   private loader: GLTFLoader
   private gazeTarget: THREE.Vector3 = new THREE.Vector3(0, 1.2, 2)
   private headBone: THREE.Bone | null = null
-  private neckBone: THREE.Bone | null = null
 
   // Procedural idle animation state
   private breathingPhase = 0
@@ -31,7 +29,6 @@ export class RobotRenderer {
 
   constructor(scene: THREE.Scene, morphology: string) {
     this.scene = scene
-    this.currentMorphology = morphology
     this.loader = new GLTFLoader()
     this.loadMorphology(morphology)
   }
@@ -79,7 +76,6 @@ export class RobotRenderer {
             })
           }
           if (node.name.toLowerCase().includes('head')) this.headBone = node
-          if (node.name.toLowerCase().includes('neck')) this.neckBone = node
         }
       })
 
@@ -87,10 +83,12 @@ export class RobotRenderer {
       this.scene.add(this.robotGroup)
 
       if (gltf.animations.length > 0) {
-        this.mixer = new THREE.AnimationMixer(this.robotGroup)
+        const mixer = new THREE.AnimationMixer(this.robotGroup!)
+        this.mixer = mixer
         gltf.animations.forEach(clip => {
           if (clip.name.toLowerCase().includes('idle') || clip.name.toLowerCase().includes('breath')) {
-            const action = this.mixer.clipAction(clip)
+            const action = mixer.clipAction(clip)
+            // @ts-ignore - Three.js r165 type definition issue with setLoop
             action.setLoop(THREE.LoopRepeat)
             action.clampWhenFinished = false
             action.play()
@@ -162,9 +160,6 @@ export class RobotRenderer {
     rightEye.position.set(0.035, 0.015, 0.11)
     headGroup.add(leftEye, rightEye)
 
-    // Eye pupils (for gaze)
-    const pupilGeom = new THREE.SphereGeometry(0.012, 8, 8)
-    const pupilMat = new THREE.MeshBasicMaterial({ color: 0x000000 })
     this.headBone = new THREE.Bone()
     this.headBone.add(headGroup)
     this.robotGroup.add(this.headBone)
@@ -279,7 +274,7 @@ export class RobotRenderer {
     this.jointNames = Array.from(this.joints.keys()).sort()
   }
 
-  updateJoints(positions: number[], velocities: number[]): void {
+  updateJoints(positions: number[], _velocities: number[]): void {
     if (!this.robotGroup) return
 
     // Update procedural joints from positions array
@@ -315,7 +310,6 @@ export class RobotRenderer {
     if (this.headBone) {
       const worldTarget = new THREE.Vector3()
       this.headBone.getWorldPosition(worldTarget)
-      const direction = new THREE.Vector3().subVectors(this.gazeTarget, worldTarget).normalize()
       // Simple head tracking - in production use IK
       this.headBone.lookAt(this.gazeTarget)
     }
